@@ -16,12 +16,6 @@ if "messages" not in st.session_state:
 if "thread_id" not in st.session_state:
     st.session_state.thread_id = str(uuid.uuid4())
 
-# ---------- cache the graph (avoids rebuild every run) ----------
-@st.cache_resource
-def _get_graph():
-    return build_graph()
-
-agent_graph = _get_graph()
 
 # ---------- render history ----------
 for msg in st.session_state.messages:
@@ -42,24 +36,10 @@ if prompt := st.chat_input("Ask me anything about your energy usage?"):
         initial_state = {"messages": [("user", prompt)], "user_input": prompt}
 
         try:
-            for mode, chunk in agent_graph.stream(
-                initial_state,
-                RunnableConfig(configurable=config),
-                stream_mode=["custom", "updates"],
-            ):
-                if mode == "custom":
-                    msg = chunk.get("message")
-                    if msg:
-                        # replace-style status updates
-                        status_placeholder.markdown(msg)
-                elif mode == "updates" and chunk.get("chatbot"):
-                    latest = chunk["chatbot"]["messages"][-1].content or ""
-                    if latest != full_response:
-                        full_response = latest
-                        assistant_placeholder.markdown(full_response)
+            print("hello")
         finally:
             # clear the “Thinking…” (or any status) once streaming ends
             status_placeholder.empty()
 
     # persist final assistant text only (no status text is saved)
-    st.session_state.messages.append({"role": "assistant", "content": full_response})
+    st.session_state.messages.append({"role": "assistant", "content": "completed response from agent"})
